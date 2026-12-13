@@ -29,36 +29,6 @@ Redis-backed online presence (TTL heartbeat), and durable Kafka message fan-out.
 
 ## 🏗️ Architecture
 
-```mermaid
-flowchart LR
-    subgraph Client["Clients (Web / Mobile)"]
-        UI["Chat UI"]
-    end
-    subgraph Backend["Spring Boot Backend"]
-        REST["REST Controllers<br/>(Auth, Chat, Message, Presence)"]
-        MS["MessageService<br/>(@Transactional)"]
-        WS["STOMP WebSocket<br/>(/app/messages, /app/typing)"]
-        KC["Kafka Consumer<br/>(manual ack → broadcast)"]
-        PS["PresenceService"]
-    end
-    DB[("PostgreSQL<br/>users · chats · messages")]
-    RD[("Redis<br/>presence · TTL · last-seen")]
-    KF{{"Apache Kafka<br/>chat.messages · chat.typing · chat.messages.dlq"}}
-
-    UI -->|HTTPS + JWT| REST
-    UI -->|WebSocket| WS
-    REST --> MS
-    WS --> MS
-    MS -->|save first| DB
-    MS -->|publish AFTER commit| KF
-    KF --> KC
-    KC -->|load saved message, fan-out| WS
-    WS -->|/topic/{userId}| UI
-    PS -->|TTL keys · heartbeat| RD
-    RD -.->|expired-key event| PS
-    PS -.->|/topic/presence| UI
-```
-
 **Message flow:** REST/WS send → save to PostgreSQL → publish to Kafka *after* the DB
 transaction commits (a rolled-back message can never be broadcast) → consumer loads
 the saved message and pushes `MessageDTO` to every chat member's `/topic/{userId}`.
