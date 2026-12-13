@@ -27,16 +27,6 @@ Redis-backed online presence (TTL heartbeat), and durable Kafka message fan-out.
 | 🛡️ **Reliability** | Feature toggles (`REDIS_ENABLED`, `KAFKA_ENABLED`) — the app degrades gracefully and keeps serving REST traffic even if Redis/Kafka is down |
 | ✅ **Testing** | 38 automated tests (JUnit 5, H2 integration) — run with no live infrastructure required |
 
-## 🏗️ Architecture
-
-**Message flow:** REST/WS send → save to PostgreSQL → publish to Kafka *after* the DB
-transaction commits (a rolled-back message can never be broadcast) → consumer loads
-the saved message and pushes `MessageDTO` to every chat member's `/topic/{userId}`.
-
-**Presence flow:** login or STOMP CONNECT → Redis keys with TTL → client heartbeat
-(REST, every ~60s) refreshes TTL → clean disconnect *or* TTL expiry (keyspace listener)
-→ user flips OFFLINE, last-seen is preserved.
-
 ## 🛠️ Tech Stack
 
 Java 17 · Spring Boot 3.2 · Spring Security · Spring WebSocket (STOMP/SockJS) ·
